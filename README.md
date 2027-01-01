@@ -4,7 +4,7 @@
 
 **A clean, focused bookmark manager for developers and engineering teams.**
 
-[Live demo](https://pushkarkumarsaini2006.github.io/Bookmark-Manager/) · [Report an issue](https://github.com/pushkarkumarsaini2006/Bookmark-Manager/issues)
+[Live demo](https://bookmark-manager-blue.vercel.app/) · [Report an issue](https://github.com/pushkarkumarsaini2006/Bookmark-Manager/issues)
 
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css3&logoColor=white)
