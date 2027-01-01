@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A focused home for your software engineering bookmarks.">
+    <meta name="theme-color" content="#f6f7fb">
+    <title>Stackmark — Engineering bookmarks</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg">
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #172033;
+            --muted: #788197;
+            --line: #e9ebf2;
+            --surface: #fff;
+            --canvas: #f6f7fb;
+            --accent: #6658e8;
+            --accent-dark: #5143d0;
+            --accent-soft: #f0efff;
+            --green: #2a9d77;
+            --shadow: 0 12px 32px rgb(34 40 70 / 6%);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            min-width: 320px;
+            min-height: 100vh;
+            margin: 0;
+            background: var(--canvas);
+            color: var(--ink);
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        button, input, textarea, select { font: inherit; }
+        button { color: inherit; }
+        button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+            outline: 3px solid rgb(102 88 232 / 28%);
+            outline-offset: 2px;
+        }
+
+        .app-shell { display: flex; min-height: 100vh; }
+        .sidebar {
+            position: sticky;
+            top: 0;
+            display: flex;
+            flex: 0 0 258px;
+            flex-direction: column;
+            height: 100vh;
+            padding: 28px 18px 20px;
+            border-right: 1px solid var(--line);
+            background: var(--surface);
+        }
+
+        .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px; }
+        .brand-mark {
+            display: grid;
+            width: 38px;
+            height: 38px;
+            place-items: center;
+            border-radius: 12px;
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 6px 14px rgb(102 88 232 / 24%);
+        }
+        .brand-mark svg { width: 21px; height: 21px; }
+        .brand-name { font-size: 17px; font-weight: 750; letter-spacing: -.5px; }
+        .brand-caption { margin-top: 2px; color: var(--muted); font-size: 11px; }
+        .side-label {
+            margin: 38px 10px 12px;
+            color: #a1a7b6;
+            font-size: 10px;
+            font-weight: 750;
+            letter-spacing: 1.15px;
+            text-transform: uppercase;
+        }
+        .nav-list { display: grid; gap: 4px; }
+        .nav-item, .category-item {
+            display: flex;
+            width: 100%;
+            align-items: center;
+            gap: 11px;
+            border: 0;
+            border-radius: 9px;
+            background: transparent;
+            color: #697286;
+            cursor: pointer;
+            text-align: left;
+            transition: background .18s ease, color .18s ease, transform .18s ease;
+        }
+        .nav-item { min-height: 42px; padding: 0 11px; font-size: 13px; font-weight: 600; }
+        .nav-item:hover, .category-item:hover { background: #f7f7fc; color: var(--ink); }
+        .nav-item.active { background: var(--accent-soft); color: var(--accent-dark); }
+        .nav-icon { display: inline-grid; width: 19px; place-items: center; font-size: 15px; }
+        .nav-count { margin-left: auto; color: #9ba2b2; font-size: 11px; }
+        .category-header { display: flex; align-items: center; justify-content: space-between; }
+        .category-header .side-label { margin-bottom: 12px; }
+        .icon-button {
+            display: inline-grid;
+            width: 30px;
+            height: 30px;
+            place-items: center;
+            border: 0;
+            border-radius: 8px;
+            background: transparent;
+            color: #8c93a4;
+            cursor: pointer;
+            transition: color .18s ease, background .18s ease, transform .18s ease;
+        }
+        .icon-button:hover { transform: translateY(-1px); background: var(--accent-soft); color: var(--accent); }
+        .icon-button svg { width: 16px; height: 16px; }
+        .category-row { display: flex; align-items: center; }
+        .category-item { min-height: 38px; flex: 1; padding: 0 9px; font-size: 12px; }
+        .category-dot { width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%; background: var(--dot, #9b91f1); }
+        .category-item.selected { background: #f7f6ff; color: var(--accent-dark); font-weight: 650; }
+        .category-name { overflow: hidden; flex: 1; text-overflow: ellipsis; white-space: nowrap; }
+        .category-count { color: #a3a9b7; font-size: 10px; }
+        .category-delete { width: 25px; height: 25px; margin-left: 0; opacity: 0; pointer-events: none; }
+        .category-row:hover .category-delete, .category-delete:focus-visible { opacity: 1; pointer-events: auto; }
+
+        .sidebar-foot {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: auto;
+            padding: 14px 10px 0;
+            border-top: 1px solid var(--line);
+        }
+        .avatar {
+            display: grid;
+            width: 34px;
+            height: 34px;
+            place-items: center;
+            border-radius: 11px;
+            background: #e9e7ff;
+            color: #6153d9;
+            font-size: 12px;
+            font-weight: 750;
+        }
+        .foot-title { font-size: 12px; font-weight: 650; }
+        .foot-caption { margin-top: 3px; color: var(--muted); font-size: 10px; }
+
+        .main { width: min(100% - 258px, 1440px); margin: 0 auto; padding: 30px clamp(24px, 5vw, 72px) 60px; }
+        .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 48px; }
+        .breadcrumb { color: var(--muted); font-size: 12px; }
+        .breadcrumb strong { color: #3a4255; font-weight: 650; }
+        .top-actions { display: flex; align-items: center; gap: 10px; }
+        .search-wrap { position: relative; }
+        .search-icon { position: absolute; top: 50%; left: 13px; width: 16px; height: 16px; color: #9ca3b2; transform: translateY(-50%); pointer-events: none; }
+        .search-input {
+            width: min(250px, 30vw);
+            height: 40px;
+            padding: 0 13px 0 38px;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            background: white;
+            color: var(--ink);
+            font-size: 12px;
+            transition: border .18s ease, box-shadow .18s ease;
+        }
+        .search-input::placeholder { color: #a5abba; }
+        .search-input:focus { border-color: #b6b0f5; box-shadow: 0 0 0 3px rgb(102 88 232 / 8%); outline: 0; }
+        .primary-button {
+            display: inline-flex;
+            min-height: 40px;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 0 15px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--accent);
+            color: #fff;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 650;
+            box-shadow: 0 5px 12px rgb(102 88 232 / 18%);
+            transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+        }
+        .primary-button:hover { transform: translateY(-2px); background: var(--accent-dark); box-shadow: 0 8px 18px rgb(102 88 232 / 25%); }
+        .primary-button svg { width: 16px; height: 16px; }
+        .mobile-brand { display: none; }
+
+        .welcome { margin-bottom: 29px; animation: rise-in .55s both; }
+        .eyebrow { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: var(--accent); font-size: 10px; font-weight: 750; letter-spacing: 1.2px; text-transform: uppercase; }
+        .eyebrow::before { width: 18px; height: 2px; border-radius: 2px; background: currentColor; content: ""; }
+        h1 { margin: 0; font-size: clamp(29px, 3.2vw, 40px); font-weight: 740; letter-spacing: -1.6px; line-height: 1.15; }
+        .welcome p { margin: 10px 0 0; color: var(--muted); font-size: 13px; line-height: 1.7; }
+        .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 38px; }
+        .stat-card {
+            display: flex;
+            min-height: 87px;
+            align-items: center;
+            gap: 13px;
+            padding: 16px 18px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            box-shadow: 0 3px 12px rgb(34 40 70 / 2%);
+            animation: rise-in .5s both;
+        }
+        .stat-card:nth-child(2) { animation-delay: .08s; }
+        .stat-card:nth-child(3) { animation-delay: .16s; }
+        .stat-icon { display: grid; width: 39px; height: 39px; place-items: center; border-radius: 11px; background: var(--icon-bg, #f0efff); color: var(--icon-color, var(--accent)); }
+        .stat-icon svg { width: 19px; height: 19px; }
+        .stat-number { font-size: 20px; font-weight: 730; letter-spacing: -.6px; }
+        .stat-label { margin-top: 3px; color: var(--muted); font-size: 10px; }
+        .section-head { display: flex; align-items: end; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+        .section-title { margin: 0; font-size: 16px; font-weight: 700; letter-spacing: -.35px; }
+        .section-subtitle { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+        .results-label { color: var(--muted); font-size: 11px; }
+        .bookmark-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+        .bookmark-card {
+            position: relative;
+            min-width: 0;
+            padding: 17px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            background: var(--surface);
+            box-shadow: 0 3px 12px rgb(34 40 70 / 2%);
+            animation: rise-in .42s both;
+            transition: transform .22s ease, border-color .22s ease, box-shadow .22s ease;
+        }
+        .bookmark-card:hover { transform: translateY(-4px); border-color: #d8d4ff; box-shadow: var(--shadow); }
+        .card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+        .site-mark {
+            display: grid;
+            width: 39px;
+            height: 39px;
+            place-items: center;
+            overflow: hidden;
+            border-radius: 11px;
+            background: var(--mark-bg, #efeffb);
+            color: var(--mark-color, #6658e8);
+            font-size: 13px;
+            font-weight: 750;
+            letter-spacing: -.3px;
+        }
+        .site-mark img { width: 21px; height: 21px; object-fit: contain; }
+        .card-actions { display: flex; gap: 2px; margin: -5px -5px 0 0; }
+        .card-actions .icon-button { width: 29px; height: 29px; }
+        .card-actions .delete-bookmark:hover { background: #fff0f0; color: #d55757; }
+        .card-title { display: block; overflow: hidden; margin-top: 15px; color: var(--ink); font-size: 13px; font-weight: 700; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; }
+        .card-title:hover { color: var(--accent-dark); }
+        .card-description { display: -webkit-box; min-height: 34px; overflow: hidden; margin: 6px 0 15px; color: var(--muted); font-size: 10.5px; line-height: 1.6; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+        .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 11px; border-top: 1px solid #f0f1f5; }
+        .category-tag { overflow: hidden; max-width: 72%; padding: 5px 8px; border-radius: 6px; background: #f5f4ff; color: #6a5de0; font-size: 9px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+        .external-icon { width: 13px; height: 13px; flex: 0 0 13px; color: #a8adba; }
+        .empty-state { grid-column: 1 / -1; padding: 48px 20px; border: 1px dashed #dfe1ea; border-radius: 12px; color: var(--muted); text-align: center; }
+        .empty-icon { display: grid; width: 44px; height: 44px; margin: 0 auto 13px; place-items: center; border-radius: 14px; background: var(--accent-soft); color: var(--accent); font-size: 20px; }
+        .empty-state strong { display: block; margin-bottom: 5px; color: var(--ink); font-size: 13px; }
+        .empty-state p { margin: 0; font-size: 11px; }
+
+        dialog {
+            width: min(100% - 32px, 440px);
+            max-height: min(90vh, 700px);
+            padding: 0;
+            overflow: auto;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: white;
+            box-shadow: 0 24px 80px rgb(24 30 55 / 22%);
+        }
+        dialog::backdrop { background: rgb(24 30 55 / 43%); backdrop-filter: blur(3px); }
+        dialog[open] { animation: modal-in .22s ease-out both; }
+        .dialog-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 23px 10px; }
+        .dialog-head h2 { margin: 0; font-size: 18px; letter-spacing: -.45px; }
+        .dialog-head p { margin: 6px 0 0; color: var(--muted); font-size: 11px; }
+        .dialog-form { display: grid; gap: 14px; padding: 14px 23px 23px; }
+        .field { display: grid; gap: 6px; }
+        .field label { color: #454d60; font-size: 11px; font-weight: 650; }
+        .field input, .field textarea, .field select {
+            width: 100%;
+            min-height: 40px;
+            padding: 10px 11px;
+            border: 1px solid #e4e6ed;
+            border-radius: 8px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 12px;
+        }
+        .field textarea { min-height: 72px; resize: vertical; }
+        .field input::placeholder, .field textarea::placeholder { color: #a6acba; }
+        .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 3px; }
+        .secondary-button { min-height: 38px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: white; color: #596174; cursor: pointer; font-size: 11px; font-weight: 600; }
+        .secondary-button:hover { background: #f8f8fb; }
+        .dialog-actions .primary-button { min-height: 38px; }
+        .toast {
+            position: fixed;
+            right: 24px;
+            bottom: 24px;
+            z-index: 3;
+            max-width: min(360px, calc(100vw - 32px));
+            padding: 12px 16px;
+            border: 1px solid #dfe5e3;
+            border-radius: 10px;
+            background: #fff;
+            color: #34443e;
+            box-shadow: 0 12px 30px rgb(25 35 50 / 12%);
+            font-size: 12px;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(10px);
+            transition: opacity .2s ease, transform .2s ease;
+        }
+        .toast.visible { opacity: 1; transform: translateY(0); }
+        .toast.error { border-color: #f2caca; color: #9e3b3b; }
+        @keyframes rise-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes modal-in { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: translateY(0) scale(1); } }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+        }
+        @media (max-width: 1100px) { .bookmark-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 760px) {
+            .sidebar { flex-basis: 210px; padding-right: 12px; padding-left: 12px; }
+            .main { width: calc(100% - 210px); padding: 23px 24px 44px; }
+            .topbar { margin-bottom: 38px; }
+            .stats { gap: 9px; }
+            .stat-card { gap: 9px; padding: 13px 11px; }
+            .stat-icon { width: 34px; height: 34px; }
+        }
+        @media (max-width: 600px) {
+            .app-shell { display: block; }
+            .sidebar { position: static; width: 100%; height: auto; padding: 13px 18px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
+            .brand { padding: 0; }
+            .brand-mark { width: 34px; height: 34px; border-radius: 10px; }
+            .side-label, .sidebar-foot { display: none; }
+            .nav-list { display: flex; gap: 6px; overflow-x: auto; margin-top: 13px; padding-bottom: 1px; }
+            .nav-item { width: auto; min-height: 33px; flex: 0 0 auto; gap: 6px; padding: 0 10px; font-size: 10px; }
+            .nav-icon { font-size: 12px; }
+            .nav-count { margin-left: 2px; font-size: 9px; }
+            .category-header { display: flex; justify-content: flex-end; margin-top: 3px; }
+            #categoryList { display: flex; gap: 5px; overflow-x: auto; margin-top: 7px; }
+            .category-row { flex: 0 0 auto; }
+            .category-item { width: auto; min-height: 28px; flex: 0 0 auto; gap: 6px; padding: 0 9px; border: 1px solid var(--line); border-radius: 20px; font-size: 10px; }
+            .category-dot { width: 6px; height: 6px; flex-basis: 6px; }
+            .category-count { display: none !important; }
+            .category-delete { display: inline-grid !important; margin-left: 0; opacity: 1; pointer-events: auto; }
+            .main { width: 100%; padding: 20px 18px 40px; }
+            .topbar { align-items: flex-start; margin-bottom: 32px; }
+            .breadcrumb { display: none; }
+            .top-actions { width: 100%; }
+            .search-wrap { flex: 1; }
+            .search-input { width: 100%; }
+            .primary-button { padding: 0 11px; white-space: nowrap; }
+            .welcome { margin-bottom: 22px; }
+            .stats { gap: 7px; margin-bottom: 30px; }
+            .stat-card { min-height: 72px; gap: 7px; padding: 10px 8px; }
+            .stat-icon { display: none; }
+            .stat-number { font-size: 18px; }
+            .stat-label { font-size: 9px; }
+            .bookmark-grid { gap: 10px; }
+            .bookmark-card { padding: 13px; }
+            .site-mark { width: 34px; height: 34px; }
+            .card-title { margin-top: 12px; font-size: 12px; }
+            .card-description { font-size: 10px; }
+        }
+        @media (max-width: 390px) {
+            .bookmark-grid { grid-template-columns: 1fr; }
+            .stats { grid-template-columns: 1fr 1fr; }
+            .stat-card:last-child { display: none; }
+            .welcome p { font-size: 12px; }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" aria-label="Bookmark navigation">
+            <div class="brand">
+                <div class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.8A2.8 2.8 0 0 1 8.8 2H19v18l-6-3.8L7 20V5.8A1.8 1.8 0 0 0 5.2 4H5"/></svg>
+                </div>
+                <div><div class="brand-name">Stackmark</div><div class="brand-caption">Your engineering toolkit</div></div>
+            </div>
+            <div class="side-label">Workspace</div>
+            <nav class="nav-list" aria-label="Bookmark filters">
+                <button class="nav-item active" type="button" data-filter="all"><span class="nav-icon">▦</span>All bookmarks<span class="nav-count" id="allCount"></span></button>
+                <button class="nav-item" type="button" data-filter="recent"><span class="nav-icon">◷</span>Recently added</button>
+            </nav>
+            <div class="category-header">
+                <div class="side-label">Categories</div>
+                <button class="icon-button" id="addCategoryButton" type="button" aria-label="Add category" title="Add category">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                </button>
+            </div>
+            <nav class="nav-list" id="categoryList" aria-label="Bookmark categories"></nav>
+            <div class="sidebar-foot">
+                <div class="avatar" aria-hidden="true">SM</div>
+                <div><div class="foot-title">Personal library</div><div class="foot-caption">Saved in this browser</div></div>
+            </div>
+        </aside>
+
+        <main class="main">
+            <header class="topbar">
+                <div class="breadcrumb">Workspace <span aria-hidden="true">/</span> <strong id="breadcrumbTitle">All bookmarks</strong></div>
+                <div class="top-actions">
+                    <label class="search-wrap">
+                        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.2 4.2"/></svg>
+                        <input class="search-input" id="searchBox" type="search" placeholder="Search bookmarks..." aria-label="Search bookmarks">
+                    </label>
+                    <button class="primary-button" id="addBookmarkButton" type="button">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+                        Add bookmark
+                    </button>
+                </div>
+            </header>
+
+            <section class="welcome" aria-labelledby="pageTitle">
+                <div class="eyebrow">Your developer homebase</div>
+                <h1 id="pageTitle">Good tools make<br>great work.</h1>
+                <p>A considered collection of the resources you reach for while building software.</p>
+            </section>
+
+            <section class="stats" aria-label="Library overview">
+                <article class="stat-card">
+                    <div class="stat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4.8A2.8 2.8 0 0 1 8.8 2H19v18l-6-3.8L7 20V5.8A1.8 1.8 0 0 0 5.2 4H5"/></svg></div>
+                    <div><div class="stat-number" id="bookmarkStat">0</div><div class="stat-label">Saved bookmarks</div></div>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon" style="--icon-bg:#eef8f3;--icon-color:#2a9d77"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="7" height="7" rx="1.6"/><rect x="13.5" y="4" width="7" height="7" rx="1.6"/><rect x="3.5" y="14" width="7" height="7" rx="1.6"/><rect x="13.5" y="14" width="7" height="7" rx="1.6"/></svg></div>
+                    <div><div class="stat-number" id="categoryStat">0</div><div class="stat-label">Categories</div></div>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon" style="--icon-bg:#fff5e9;--icon-color:#dc9841"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg></div>
+                    <div><div class="stat-number" id="recentStat">0</div><div class="stat-label">Added this week</div></div>
+                </article>
+            </section>
+
+            <section aria-labelledby="bookmarksHeading">
+                <div class="section-head">
+                    <div><h2 class="section-title" id="bookmarksHeading">Your bookmarks</h2><p class="section-subtitle" id="sectionSubtitle">Everything you need to build, ship, and learn.</p></div>
+                    <span class="results-label" id="resultsLabel"></span>
+                </div>
+                <div class="bookmark-grid" id="bookmarkGrid" aria-live="polite"></div>
+            </section>
+        </main>
+    </div>
+
+    <dialog id="bookmarkDialog" aria-labelledby="bookmarkDialogTitle">
+        <div class="dialog-head">
+            <div><h2 id="bookmarkDialogTitle">Add a bookmark</h2><p>Keep a useful engineering resource close.</p></div>
+            <button class="icon-button" type="button" data-close="bookmarkDialog" aria-label="Close dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+        <form class="dialog-form" id="bookmarkForm">
+            <div class="field"><label for="bookmarkTitle">Name</label><input id="bookmarkTitle" name="title" required maxlength="70" placeholder="e.g. GitHub"></div>
+            <div class="field"><label for="bookmarkUrl">Website URL</label><input id="bookmarkUrl" name="url" type="url" required placeholder="https://github.com"></div>
+            <div class="field"><label for="bookmarkDescription">Short description</label><textarea id="bookmarkDescription" name="description" maxlength="160" placeholder="What do you use this for?"></textarea></div>
+            <div class="field"><label for="bookmarkCategory">Category</label><select id="bookmarkCategory" name="category" required></select></div>
+            <div class="dialog-actions"><button class="secondary-button" type="button" data-close="bookmarkDialog">Cancel</button><button class="primary-button" type="submit">Save bookmark</button></div>
+        </form>
+    </dialog>
+
+    <dialog id="categoryDialog" aria-labelledby="categoryDialogTitle">
+        <div class="dialog-head">
+            <div><h2 id="categoryDialogTitle">Create a category</h2><p>Group related tools and resources together.</p></div>
+            <button class="icon-button" type="button" data-close="categoryDialog" aria-label="Close dialog">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+        <form class="dialog-form" id="categoryForm">
+            <div class="field"><label for="categoryName">Category name</label><input id="categoryName" name="name" required maxlength="32" placeholder="e.g. Testing"></div>
+            <div class="dialog-actions"><button class="secondary-button" type="button" data-close="categoryDialog">Cancel</button><button class="primary-button" type="submit">Create category</button></div>
+        </form>
+    </dialog>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+        const starterCategories = ["Engineering", "Documentation", "DevOps", "Learning", "General"];
+        const starterBookmarks = [
+            { title: "GitHub", url: "https://github.com", description: "Collaborate on code, review pull requests, and manage your projects.", category: "Engineering" },
+            { title: "GitLab", url: "https://gitlab.com", description: "A complete DevSecOps platform for the entire software lifecycle.", category: "Engineering" },
+            { title: "Stack Overflow", url: "https://stackoverflow.com", description: "Find practical answers to questions from developers worldwide.", category: "Learning" },
+            { title: "Visual Studio Code", url: "https://code.visualstudio.com", description: "A lightweight, extensible code editor for building anything.", category: "Engineering" },
+            { title: "MDN Web Docs", url: "https://developer.mozilla.org", description: "Trusted documentation for web standards, HTML, CSS, and JavaScript.", category: "Documentation" },
+            { title: "TypeScript", url: "https://www.typescriptlang.org/docs", description: "Typed JavaScript that scales from small scripts to large applications.", category: "Documentation" },
+            { title: "React", url: "https://react.dev", description: "Build user interfaces from reusable, declarative components.", category: "Documentation" },
+            { title: "Node.js", url: "https://nodejs.org/docs/latest/api", description: "JavaScript runtime documentation, APIs, and getting started guides.", category: "Documentation" },
+            { title: "Docker Docs", url: "https://docs.docker.com", description: "Learn to build, ship, and run applications in containers.", category: "DevOps" },
+            { title: "Postman", url: "https://www.postman.com", description: "Design, test, and collaborate on APIs with your team.", category: "Engineering" },
+            { title: "freeCodeCamp", url: "https://www.freecodecamp.org/learn", description: "Free, hands-on curriculum for learning web development.", category: "Learning" },
+            { title: "Dev.to", url: "https://dev.to", description: "Articles and conversations from the software development community.", category: "Learning" }
+        ].map((bookmark, index) => ({ ...bookmark, id: `starter-${index}`, addedAt: Date.now() - index * 86400000 }));
+
+        const colors = ["#eef0ff", "#edf8f3", "#fff3e8", "#fceefa", "#eaf5fb", "#f5f1e8"];
+        const state = loadState();
+        let activeFilter = "all";
+        let toastTimer;
+
+        function loadState() {
+            const fallback = { categories: starterCategories, bookmarks: starterBookmarks };
+            try {
+                const saved = localStorage.getItem("stackmark-library");
+                if (!saved) return structuredClone(fallback);
+                const parsed = JSON.parse(saved);
+                if (!Array.isArray(parsed.categories) || !Array.isArray(parsed.bookmarks)) return structuredClone(fallback);
+                const categories = [...new Set([...parsed.categories.filter(name => typeof name === "string" && name.trim()), "General"])];
+                const bookmarks = parsed.bookmarks.filter(bookmark =>
+                    bookmark && typeof bookmark.title === "string" && typeof bookmark.url === "string" &&
+                    typeof bookmark.category === "string" && isWebUrl(bookmark.url)
+                ).map(bookmark => ({
+                    id: typeof bookmark.id === "string" ? bookmark.id : crypto.randomUUID(),
+                    title: bookmark.title,
+                    url: bookmark.url,
+                    description: typeof bookmark.description === "string" ? bookmark.description : "",
+                    category: categories.includes(bookmark.category) ? bookmark.category : "General",
+                    addedAt: Number.isFinite(bookmark.addedAt) ? bookmark.addedAt : Date.now()
+                }));
+                return { categories, bookmarks };
+            } catch (error) {
+                console.error("Could not read the saved bookmark library.", error);
+                return structuredClone(fallback);
+            }
+        }
+
+        function isWebUrl(value) {
+            try {
+                const url = new URL(value);
+                return url.protocol === "https:" || url.protocol === "http:";
+            } catch {
+                return false;
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem("stackmark-library", JSON.stringify(state));
+                return true;
+            } catch (error) {
+                console.error("Could not save the bookmark library.", error);
+                showToast("Changes couldn't be saved in this browser.", true);
+                return false;
+            }
+        }
+
+        function showToast(message, isError = false) {
+            const toast = document.getElementById("toast");
+            toast.textContent = message;
+            toast.classList.toggle("error", isError);
+            toast.classList.add("visible");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => toast.classList.remove("visible"), 2800);
+        }
+
+        function escapeInitials(title) {
+            return title.trim().split(/\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase();
+        }
+
+        function createIconButton(label, className, svgPath) {
+            const button = document.createElement("button");
+            button.className = `icon-button ${className}`;
+            button.type = "button";
+            button.setAttribute("aria-label", label);
+            button.title = label;
+            const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+            icon.setAttribute("viewBox", "0 0 24 24");
+            icon.setAttribute("fill", "none");
+            icon.setAttribute("stroke", "currentColor");
+            icon.setAttribute("stroke-width", "1.8");
+            icon.setAttribute("stroke-linecap", "round");
+            icon.setAttribute("stroke-linejoin", "round");
+            const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            path.setAttribute("d", svgPath);
+            icon.append(path);
+            button.append(icon);
+            return button;
+        }
+
+        function getVisibleBookmarks() {
+            const query = document.getElementById("searchBox").value.trim().toLowerCase();
+            return state.bookmarks.filter(bookmark => {
+                const matchesSearch = !query || `${bookmark.title} ${bookmark.description} ${bookmark.url} ${bookmark.category}`.toLowerCase().includes(query);
+                const matchesCategory = activeFilter === "all" || activeFilter === "recent" || bookmark.category === activeFilter;
+                const isRecent = activeFilter !== "recent" || Date.now() - bookmark.addedAt < 7 * 86400000;
+                return matchesSearch && matchesCategory && isRecent;
+            });
+        }
+
+        function render() {
+            renderCategories();
+            renderBookmarks();
+            document.getElementById("bookmarkStat").textContent = state.bookmarks.length;
+            document.getElementById("categoryStat").textContent = state.categories.length;
+            document.getElementById("recentStat").textContent = state.bookmarks.filter(bookmark => Date.now() - bookmark.addedAt < 7 * 86400000).length;
+            document.getElementById("allCount").textContent = state.bookmarks.length;
+            const activeName = activeFilter === "all" ? "All bookmarks" :
+                activeFilter === "recent" ? "Recently added" : activeFilter;
+            document.getElementById("breadcrumbTitle").textContent = activeName;
+            document.getElementById("bookmarksHeading").textContent = activeName;
+            document.querySelectorAll(".nav-item").forEach(button => button.classList.toggle("active", button.dataset.filter === activeFilter));
+            document.querySelectorAll(".category-item").forEach(button => button.classList.toggle("selected", button.dataset.filter === activeFilter));
+        }
+
+        function renderCategories() {
+            const list = document.getElementById("categoryList");
+            list.replaceChildren();
+            state.categories.forEach((category, index) => {
+                const row = document.createElement("div");
+                row.className = "category-row";
+                const button = document.createElement("button");
+                button.className = "category-item";
+                button.type = "button";
+                button.dataset.filter = category;
+                button.setAttribute("aria-label", `${category} category, ${state.bookmarks.filter(bookmark => bookmark.category === category).length} bookmarks`);
+                const dot = document.createElement("span");
+                dot.className = "category-dot";
+                dot.style.backgroundColor = ["#8b7ef1", "#45a982", "#e2a04b", "#db7dbd", "#55a4c4", "#9aa1ae"][index % 6];
+                const name = document.createElement("span");
+                name.className = "category-name";
+                name.textContent = category;
+                const count = document.createElement("span");
+                count.className = "category-count";
+                count.textContent = state.bookmarks.filter(bookmark => bookmark.category === category).length;
+                button.append(dot, name, count);
+                if (category !== "General") {
+                    const remove = createIconButton(`Delete ${category} category`, "category-delete", "M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3");
+                    remove.addEventListener("click", event => {
+                        event.stopPropagation();
+                        deleteCategory(category);
+                    });
+                    row.append(button, remove);
+                } else {
+                    row.append(button);
+                }
+                button.addEventListener("click", () => {
+                    activeFilter = category;
+                    render();
+                });
+                list.append(row);
+            });
+        }
+
+        function renderBookmarks() {
+            const grid = document.getElementById("bookmarkGrid");
+            const bookmarks = getVisibleBookmarks();
+            grid.replaceChildren();
+            document.getElementById("resultsLabel").textContent = `${bookmarks.length} ${bookmarks.length === 1 ? "resource" : "resources"}`;
+            if (activeFilter === "all") {
+                document.getElementById("sectionSubtitle").textContent = "Everything you need to build, ship, and learn.";
+            } else if (activeFilter === "recent") {
+                document.getElementById("sectionSubtitle").textContent = "The resources you saved in the last seven days.";
+            } else {
+                document.getElementById("sectionSubtitle").textContent = `Resources saved in ${activeFilter}.`;
+            }
+            if (!bookmarks.length) {
+                const empty = document.createElement("div");
+                empty.className = "empty-state";
+                const icon = document.createElement("div");
+                icon.className = "empty-icon";
+                icon.textContent = document.getElementById("searchBox").value ? "⌕" : "＋";
+                const title = document.createElement("strong");
+                title.textContent = document.getElementById("searchBox").value ? "No matching bookmarks" : "Nothing here just yet";
+                const description = document.createElement("p");
+                description.textContent = document.getElementById("searchBox").value
+                    ? "Try another search or clear your filter."
+                    : "Add a useful resource and it will show up here.";
+                empty.append(icon, title, description);
+                grid.append(empty);
+                return;
+            }
+            bookmarks.forEach((bookmark, index) => {
+                const card = document.createElement("article");
+                card.className = "bookmark-card";
+                card.style.animationDelay = `${Math.min(index, 9) * 35}ms`;
+                const cardTop = document.createElement("div");
+                cardTop.className = "card-top";
+                const mark = document.createElement("div");
+                mark.className = "site-mark";
+                mark.textContent = escapeInitials(bookmark.title);
+                mark.style.backgroundColor = colors[index % colors.length];
+                mark.style.color = ["#6153d9", "#258661", "#b57527", "#b44f91", "#367d9b", "#666d7c"][index % 6];
+                const actions = document.createElement("div");
+                actions.className = "card-actions";
+                const remove = createIconButton(`Delete ${bookmark.title}`, "delete-bookmark", "M4 7h16M10 11v6M14 11v6M5 7l1 14h12l1-14M9 7V4h6v3");
+                remove.addEventListener("click", () => deleteBookmark(bookmark.id));
+                actions.append(remove);
+                cardTop.append(mark, actions);
+                const link = document.createElement("a");
+                link.className = "card-title";
+                link.href = bookmark.url;
+                link.target = "_blank";
+                link.rel = "noopener noreferrer";
+                link.textContent = bookmark.title;
+                const description = document.createElement("p");
+                description.className = "card-description";
+                description.textContent = bookmark.description || bookmark.url;
+                const footer = document.createElement("div");
+                footer.className = "card-foot";
+                const tag = document.createElement("span");
+                tag.className = "category-tag";
+                tag.textContent = bookmark.category;
+                const external = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+                external.setAttribute("class", "external-icon");
+                external.setAttribute("viewBox", "0 0 24 24");
+                external.setAttribute("fill", "none");
+                external.setAttribute("stroke", "currentColor");
+                external.setAttribute("stroke-width", "1.8");
+                external.setAttribute("stroke-linecap", "round");
+                external.setAttribute("stroke-linejoin", "round");
+                const externalPath = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                externalPath.setAttribute("d", "M14 4h6v6m-1-5-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6");
+                external.append(externalPath);
+                footer.append(tag, external);
+                card.append(cardTop, link, description, footer);
+                grid.append(card);
+            });
+        }
+
+        function openBookmarkDialog() {
+            const form = document.getElementById("bookmarkForm");
+            form.reset();
+            const select = document.getElementById("bookmarkCategory");
+            select.replaceChildren();
+            state.categories.forEach(category => {
+                const option = document.createElement("option");
+                option.value = category;
+                option.textContent = category;
+                select.append(option);
+            });
+            if (state.categories.includes(activeFilter)) select.value = activeFilter;
+            document.getElementById("bookmarkDialog").showModal();
+            document.getElementById("bookmarkTitle").focus();
+        }
+
+        function deleteBookmark(id) {
+            const bookmark = state.bookmarks.find(item => item.id === id);
+            if (!bookmark || !confirm(`Delete "${bookmark.title}" from your bookmarks?`)) return;
+            state.bookmarks = state.bookmarks.filter(item => item.id !== id);
+            const saved = saveState();
+            render();
+            if (saved) showToast("Bookmark deleted.");
+        }
+
+        function deleteCategory(category) {
+            if (category === "General") return;
+            const count = state.bookmarks.filter(bookmark => bookmark.category === category).length;
+            const message = count
+                ? `Delete "${category}"? Its ${count} ${count === 1 ? "bookmark will" : "bookmarks will"} be moved to General.`
+                : `Delete the "${category}" category?`;
+            if (!confirm(message)) return;
+            state.categories = state.categories.filter(name => name !== category);
+            state.bookmarks.forEach(bookmark => {
+                if (bookmark.category === category) bookmark.category = "General";
+            });
+            if (activeFilter === category) activeFilter = "all";
+            const saved = saveState();
+            render();
+            if (saved) showToast(count ? `Category deleted. ${count} bookmark${count === 1 ? "" : "s"} moved to General.` : "Category deleted.");
+        }
+
+        document.querySelectorAll(".nav-item").forEach(button => {
+            button.addEventListener("click", () => {
+                activeFilter = button.dataset.filter;
+                render();
+            });
+        });
+        document.getElementById("searchBox").addEventListener("input", renderBookmarks);
+        document.getElementById("addBookmarkButton").addEventListener("click", openBookmarkDialog);
+        document.getElementById("addCategoryButton").addEventListener("click", () => {
+            document.getElementById("categoryForm").reset();
+            document.getElementById("categoryDialog").showModal();
+            document.getElementById("categoryName").focus();
+        });
+        document.getElementById("bookmarkForm").addEventListener("submit", event => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const title = String(form.get("title")).trim();
+            const url = String(form.get("url")).trim();
+            const description = String(form.get("description")).trim();
+            const category = String(form.get("category"));
+            if (!title || !isWebUrl(url) || !state.categories.includes(category)) {
+                showToast("Enter a name, a valid HTTP(S) URL, and a category.", true);
+                return;
+            }
+            state.bookmarks.unshift({ id: crypto.randomUUID(), title, url, description, category, addedAt: Date.now() });
+            const saved = saveState();
+            document.getElementById("bookmarkDialog").close();
+            render();
+            if (saved) showToast("Bookmark saved.");
+        });
+        document.getElementById("categoryForm").addEventListener("submit", event => {
+            event.preventDefault();
+            const name = String(new FormData(event.currentTarget).get("name")).trim();
+            if (!name) return;
+            if (state.categories.some(category => category.toLowerCase() === name.toLowerCase())) {
+                showToast("A category with that name already exists.", true);
+                return;
+            }
+            state.categories.push(name);
+            const saved = saveState();
+            document.getElementById("categoryDialog").close();
+            activeFilter = name;
+            render();
+            if (saved) showToast(`"${name}" category created.`);
+        });
+        document.querySelectorAll("[data-close]").forEach(button => {
+            button.addEventListener("click", () => document.getElementById(button.dataset.close).close());
+        });
+        document.querySelectorAll("dialog").forEach(dialog => {
+            dialog.addEventListener("click", event => {
+                if (event.target === dialog) dialog.close();
+            });
+        });
+        render();
+    </script>
+</body>
+
+</html>
